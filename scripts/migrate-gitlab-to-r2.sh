@@ -6,7 +6,7 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-SRC_REPO="${SRC_REPO:-https://gitlab.com/wizkmodz/wizk-apt-repo.git}"
+SRC_REPO="${SRC_REPO:-https://gitlab.com/xwizk/wizk-apt-repo.git}"
 SRC_BRANCH="${SRC_BRANCH:-gh-pages}"
 SRC_DIR="${SRC_DIR:-}"
 WORK_DIR="${WORK_DIR:-r2-repo}"

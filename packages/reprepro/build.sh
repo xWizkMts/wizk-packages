@@ -1,7 +1,7 @@
 TERMUX_PKG_HOMEPAGE=https://salsa.debian.org/debian/reprepro
 TERMUX_PKG_DESCRIPTION="Debian package repository producer"
 TERMUX_PKG_LICENSE="GPL-2.0-only"
-TERMUX_PKG_MAINTAINER="@Wizk-Modz"
+TERMUX_PKG_MAINTAINER="@xWizkMts"
 TERMUX_PKG_VERSION=5.4.2
 TERMUX_PKG_REVISION=1
 TERMUX_PKG_SRCURL=https://snapshot.debian.org/archive/debian/20230303T030402Z/pool/main/r/reprepro/reprepro_${TERMUX_PKG_VERSION}.orig.tar.xz
