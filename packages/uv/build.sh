@@ -3,10 +3,9 @@ TERMUX_PKG_DESCRIPTION="An extremely fast Python package installer and resolver,
 TERMUX_PKG_LICENSE="Apache-2.0, MIT"
 TERMUX_PKG_LICENSE_FILE="LICENSE-APACHE, LICENSE-MIT"
 TERMUX_PKG_MAINTAINER="@termux"
-TERMUX_PKG_VERSION="0.12.19"
+TERMUX_PKG_VERSION="0.13.12"
 TERMUX_PKG_SRCURL=https://github.com/astral-sh/uv/archive/refs/tags/${TERMUX_PKG_VERSION}.tar.gz
-TERMUX_PKG_SHA256=240dd2c9c5901d0532e4ed292c1111e83461acb6b93593a8416d37afd2f59e29
-TERMUX_PKG_DEPENDS="zstd"
+TERMUX_PKG_SHA256=da8b6683ba5b78de390e6a1196858d283e908020f251b0c6ba293dcaa0b038aa
 TERMUX_PKG_BUILD_IN_SRC=true
 TERMUX_PKG_AUTO_UPDATE=true
 
@@ -30,7 +29,7 @@ termux_step_pre_configure() {
 
 termux_step_make() {
 	PKG_CONFIG_ALL_DYNAMIC=1 \
-	ZSTD_SYS_USE_PKG_CONFIG=1 \
+	CFLAGS= \
 	cargo build --jobs "${TERMUX_PKG_MAKE_PROCESSES}" --target "${CARGO_TARGET_NAME}" --release
 }
 
