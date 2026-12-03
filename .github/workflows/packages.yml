@@ -419,7 +419,7 @@ jobs:
       contents: read
     # Chỉ publish từ repo chính. Cho phép workflow_dispatch từ bất kỳ branch
     # để test (ví dụ build 'nano' rồi đẩy thử lên repo).
-    if: github.repository == 'Wizk-Modz/wizk-packages' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+    if: github.repository == 'xWizkMts/wizk-packages' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
     # Phụ thuộc upload-test để .deb xung đột không bao giờ được publish.
     needs: [build, upload-test]
     runs-on: ubuntu-latest

@@ -12,7 +12,7 @@ jobs:
     permissions:
       issues: write
       contents: write
-    if: github.repository == 'Wizk-Modz/wizk-packages'
+    if: github.repository == 'xWizkMts/wizk-packages'
     runs-on: ubuntu-slim
     steps:
       - name: Clone repository
