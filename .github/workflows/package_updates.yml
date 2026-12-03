@@ -19,8 +19,8 @@ on:
   workflow_dispatch:
     inputs:
       packages:
-        description: "A space-seperated list of packages to update. Leave empty to use auto-update-packages.txt"
-        default: ""
+        description: "A space-seperated list of packages to update. Defaults to all packages"
+        default: "@all"
         required: false
 
 permissions: {} # none
@@ -149,17 +149,10 @@ jobs:
           git config --global user.name "wizk-bot"
           git config --global user.email "wizk-bot@users.noreply.github.com"
 
-          if [ -n "${MANUAL_INPUT_PACKAGES}" ]; then
-            # Use the manually provided package list.
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            # Bỏ ký tự xuống dòng trong danh sách gói do người dùng nhập rồi tách thành mảng.
             read -a PACKAGES <<< "${MANUAL_INPUT_PACKAGES//$'\n'/ }"
+            ./scripts/bin/update-packages "${PACKAGES[@]}"
           else
-            # Default to the packages listed in the whitelist file.
-            mapfile -t PACKAGES < <(grep -vE '^[[:space:]]*(#|$)' auto-update-packages.txt)
+            ./scripts/bin/update-packages "@all"
           fi
-
-          if [ "${#PACKAGES[@]}" -eq 0 ]; then
-            echo "No packages to update, skipping."
-            exit 0
-          fi
-
-          ./scripts/bin/update-packages "${PACKAGES[@]}"
