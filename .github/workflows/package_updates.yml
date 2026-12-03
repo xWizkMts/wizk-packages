@@ -143,7 +143,6 @@ jobs:
           CREATE_ISSUE: "true"
           GIT_COMMIT_PACKAGES: "true"
           GIT_PUSH_PACKAGES: "true"
-          PACKAGES_OPT_OUT: "true"
           MANUAL_INPUT_PACKAGES: ${{ github.event.inputs.packages }}
         run: |
           git config --global user.name "wizk-bot"
