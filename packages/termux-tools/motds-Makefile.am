@@ -43,7 +43,7 @@ motd:
 	@echo "Welcome to WizkTerm!" > motd
 	@echo "" >> motd
 	@echo "Repo:       https://wizk-repos.chuong.qzz.io" >> motd
-	@echo "Issues:     https://github.com/Wizk-Modz/wizk-packages/issues" >> motd
+	@echo "Issues:     https://github.com/xWizkMts/wizk-packages/issues" >> motd
 
 	@echo "" >> motd
 	@echo "Working with packages:" >> motd
@@ -61,4 +61,4 @@ motd:
     endif
 
 	@echo "" >> motd
-	@echo "Report issues at https://github.com/Wizk-Modz/wizk-packages/issues" >> motd
+	@echo "Report issues at https://github.com/xWizkMts/wizk-packages/issues" >> motd

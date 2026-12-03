@@ -10,7 +10,7 @@ if [[ "$terminal_width" =~ ^[0-9]+$ ]] && [ "$terminal_width" -gt 60 ]; then
  \e[47m                \e[0m  \e[1mWelcome to WizkTerm!\e[0m
  \e[47m  \e[0m            \e[0;37m\e[47m .\e[0m
  \e[47m  \e[0m  \e[47m  \e[0m        \e[47m  \e[0m  \e[1mRepo:\e[0m    \e[4mhttps://wizk-repos.chuong.qzz.io\e[0m
- \e[47m  \e[0m  \e[47m  \e[0m        \e[47m  \e[0m  \e[1mIssues:\e[0m  \e[4mhttps://github.com/Wizk-Modz/wizk-packages/issues\e[0m
+ \e[47m  \e[0m  \e[47m  \e[0m        \e[47m  \e[0m  \e[1mIssues:\e[0m  \e[4mhttps://github.com/xWizkMts/wizk-packages/issues\e[0m
  \e[47m  \e[0m            \e[0;37m\e[47m .\e[0m
  \e[47m                \e[0m  \e[1mWizkTerm version:\e[0m ${TERMUX_VERSION-Unknown}
 "
@@ -23,7 +23,7 @@ else
 \e[1mWelcome to WizkTerm!\e[0m
 
 \e[1mRepo:\e[0m    \e[4mhttps://wizk-repos.chuong.qzz.io\e[0m
-\e[1mIssues:\e[0m  \e[4mhttps://github.com/Wizk-Modz/wizk-packages/issues\e[0m
+\e[1mIssues:\e[0m  \e[4mhttps://github.com/xWizkMts/wizk-packages/issues\e[0m
 
 \e[1mWizkTerm version:\e[0m ${TERMUX_VERSION-Unknown}
 "
@@ -49,7 +49,7 @@ ${motd_indent}\e[1mX11:\e[0m  pkg install x11-repo
 fi
 
 motd+="
-${motd_indent}Report issues at \e[4mhttps://github.com/Wizk-Modz/wizk-packages/issues\e[0m
+${motd_indent}Report issues at \e[4mhttps://github.com/xWizkMts/wizk-packages/issues\e[0m
 "
 
 echo -e "$motd"
