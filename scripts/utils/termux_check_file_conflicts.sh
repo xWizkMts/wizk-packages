@@ -7,6 +7,9 @@ set -euo pipefail
 cd "$(realpath "$(dirname "$0")")/../.."
 
 DEBS_DIR="${1:-debs}"
+# Khi bật, .deb trùng tên với bản đã publish được ghi đè thay vì chặn publish.
+# Dùng cho bước publish (đã qua kiểm tra), không dùng cho bước bot tự commit.
+ALLOW_DEB_OVERWRITE="${ALLOW_DEB_OVERWRITE:-false}"
 
 termux_pkg_relations_match() {
 	local relations="$1" package="$2" version="$3" relation relation_regex='^([[:alnum:]][[:alnum:]+.-]*)(:[[:alnum:]][[:alnum:].-]*)?[[:space:]]*\((<<|<=|=|>=|>>)[[:space:]]*([^)]*)\)$'
@@ -69,10 +72,16 @@ for repo in $(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json); do
 			pkg_name=$(dpkg-deb -f "$deb" Package)
 
 			# Check that this exact .deb filename isn't already published (missed revbump).
+			# Nếu bật ALLOW_DEB_OVERWRITE, trùng tên nghĩa là build lại cùng version:
+			# chỉ cảnh báo và để publish ghi đè.
 			deb_name_escaped=$(printf '%s' "$(basename "$deb")" | sed 's/[.[\*^$]/\\&/g')
 			if grep -q "^Filename:.*/${deb_name_escaped}\$" "Packages-${repo}-${arch}"; then
-				echo "[!] \"$(basename "$deb")\" (${repo}/${arch}) already exists on the server"
-				error=1
+				if [[ "$ALLOW_DEB_OVERWRITE" == "true" ]]; then
+					echo "[*] \"$(basename "$deb")\" (${repo}/${arch}) đã có trên server, sẽ ghi đè"
+				else
+					echo "[!] \"$(basename "$deb")\" (${repo}/${arch}) already exists on the server"
+					error=1
+				fi
 			fi
 
 			# Check that this .deb doesn't ship a file already owned by a different

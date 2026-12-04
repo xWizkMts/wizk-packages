@@ -42,6 +42,8 @@ jobs:
     permissions:
       contents: read # actions/upload-artifact doesn't need contents: write
     runs-on: ubuntu-26.04
+    # Dừng trước giới hạn 6 giờ của runner để job kết thúc rõ ràng thay vì bị cancel.
+    timeout-minutes: 355
     strategy:
       matrix:
         target_arch: [aarch64]
@@ -377,8 +379,9 @@ jobs:
   upload-test:
     permissions:
       contents: read
-    # Chặn publish khi .deb trùng tên bản đã phát hành hoặc ghi đè file của
-    # gói khác mà chưa khai báo Conflicts/Replaces/Breaks.
+    # Chặn publish khi gói ghi đè file của gói khác mà chưa khai báo
+    # Conflicts/Replaces/Breaks. .deb trùng tên bản đã phát hành được phép
+    # ghi đè (build lại cùng version), publish-repo.sh sẽ thay file trên R2.
     needs: build
     # ubuntu-latest có sẵn jq, dpkg, bzip2 và curl mà script kiểm tra cần dùng.
     runs-on: ubuntu-latest
@@ -405,6 +408,15 @@ jobs:
         for archive in debs-*/debs-aarch64-${{ github.sha }}.tar; do
           tar xf "$archive"
         done
+
+        # PR vẫn chặn trùng tên để bắt lỗi thiếu revbump trước khi merge.
+        # Trên master và workflow_dispatch thì cho ghi đè: bot bump version rồi
+        # build lại sẽ publish bản mới đè lên file cũ trên R2.
+        if [ "${{ github.event_name }}" == "pull_request" ]; then
+          export ALLOW_DEB_OVERWRITE=false
+        else
+          export ALLOW_DEB_OVERWRITE=true
+        fi
 
         ./scripts/utils/termux_check_file_conflicts.sh debs
 
@@ -438,7 +450,13 @@ jobs:
         find debs -maxdepth 1 -name '*.deb' | wc -l
     - name: Install repository tools
       run: |
-        sudo apt-get update -qq
+        for attempt in 1 2 3; do
+          if sudo apt-get update -qq -o Acquire::Retries=3; then
+            break
+          fi
+          echo "apt-get update thất bại (lần $attempt), thử lại sau 15s..."
+          sleep 15
+        done
         sudo apt-get install -y -qq --no-install-recommends apt-utils rclone
         rclone version | head -1
     - name: Import signing key

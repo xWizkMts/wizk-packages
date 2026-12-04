@@ -592,7 +592,17 @@ done
 # pre-cache the latest tags
 _fetch_and_cache_tags "${PACKAGE_DIRS_LIST[@]}"
 
+# Dừng nhận gói mới trước khi GitHub kill job ở mốc 6 giờ, để phần commit/push
+# của các gói đã build xong không bị cắt giữa chừng. Các gói còn lại sẽ được
+# xử lý ở vòng schedule kế tiếp vì version đã bump nên được coi là up-to-date.
+_deadline_minutes="${UPDATE_TIME_BUDGET_MINUTES:-300}"
+_deadline_epoch=$(( $(date +%s) + _deadline_minutes * 60 ))
+
 for pkg_dir in "${PACKAGE_DIRS_LIST[@]}"; do
+	if (( $(date +%s) >= _deadline_epoch )); then
+		echo "INFO: Đã dùng hết ngân sách ${_deadline_minutes} phút, dừng nhận gói mới."
+		break
+	fi
 	_unix_millis="$(date +%10s%3N)"
 	# eliminate packages without updates
 	# when it is possible to determine that from the API response alone.

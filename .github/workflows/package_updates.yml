@@ -98,6 +98,13 @@ jobs:
       contents: write
     if: github.event_name != 'pull_request' && github.event_name != 'push'
     runs-on: ubuntu-26.04
+    # Giới hạn cứng của GitHub-hosted runner là 6 giờ. Dừng sớm hơn để job
+    # kết thúc gọn gàng thay vì bị cancel giữa lúc đang build.
+    timeout-minutes: 355
+    concurrency:
+      # Mỗi lần chỉ một vòng update: các gói đã bump sẽ được bỏ qua ở vòng sau.
+      group: package-updates
+      cancel-in-progress: false
     steps:
       - name: Clone repository
         uses: actions/checkout@v7
@@ -120,7 +127,14 @@ jobs:
         run: ./scripts/free-space.sh
       - name: Install needed dependencies for package updates
         run: |
-          sudo apt-get update
+          # apt-get update hay fail tạm thời trên runner mới; thử lại vài lần.
+          for attempt in 1 2 3; do
+            if sudo apt-get update -o Acquire::Retries=3; then
+              break
+            fi
+            echo "apt-get update thất bại (lần $attempt), thử lại sau 15s..."
+            sleep 15
+          done
           sudo apt-get install -y --no-install-recommends \
             curl \
             python3 \
@@ -144,6 +158,9 @@ jobs:
           GIT_COMMIT_PACKAGES: "true"
           GIT_PUSH_PACKAGES: "true"
           MANUAL_INPUT_PACKAGES: ${{ github.event.inputs.packages }}
+          # Chừa ~50 phút cho bước dọn dẹp và các bước sau của job, tránh bị
+          # GitHub cancel ở mốc 6 giờ khi đang build gói lớn.
+          UPDATE_TIME_BUDGET_MINUTES: "300"
         run: |
           git config --global user.name "wizk-bot"
           git config --global user.email "wizk-bot@users.noreply.github.com"

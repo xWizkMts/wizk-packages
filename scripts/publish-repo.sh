@@ -92,9 +92,10 @@ repo_names() {
 }
 
 # Chép một file .deb vào pool của repo đích theo layout pool/<component>/<chữ cái>/<gói>/
+# Trả về 1 nếu bỏ qua vì pool đã có bản mới hơn.
 copy_deb_to_pool() {
   local deb="$1" repo_name="$2" component="$3"
-  local pkg_name pool_dir
+  local pkg_name pool_dir target new_version existing existing_version
 
   pkg_name="$(dpkg-deb -f "$deb" Package)"
 
@@ -104,15 +105,38 @@ copy_deb_to_pool() {
 
   pool_dir="$WORK_DIR/$repo_name/pool/$component/$bucket/$pkg_name"
   mkdir -p "$pool_dir"
+  target="$pool_dir/$(basename "$deb")"
+  new_version="$(dpkg-deb -f "$deb" Version)"
 
-  # Bỏ bản cũ của cùng gói để pool không phình dần qua từng lần publish
-  find "$pool_dir" -maxdepth 1 -name '*.deb' ! -name "$(basename "$deb")" -delete
+  # Trùng tên với bản đã publish: nội dung khác nghĩa là build lại cùng
+  # version. Ghi nhận để upload không bị cache immutable giữ bản cũ.
+  if [ -f "$target" ] && ! cmp -s "$deb" "$target"; then
+    overwritten_debs+=("$repo_name/pool/$component/$bucket/$pkg_name/$(basename "$deb")")
+  fi
+
+  # Bỏ bản cũ của cùng gói để pool chỉ giữ một version. Nếu pool đã có bản
+  # mới hơn (hai run publish chạy lệch thứ tự) thì bỏ qua bản đang chép vào,
+  # tránh hạ cấp gói trên repo.
+  for existing in "$pool_dir"/*.deb; do
+    [ -f "$existing" ] || continue
+    [ "$(basename "$existing")" = "$(basename "$deb")" ] && continue
+    existing_version="$(dpkg-deb -f "$existing" Version)"
+    if dpkg --compare-versions "$existing_version" gt "$new_version"; then
+      echo "    Bỏ qua $(basename "$deb"): pool đã có $(basename "$existing") mới hơn"
+      skipped_newer=$((skipped_newer + 1))
+      return 1
+    fi
+    rm -f "$existing"
+  done
 
   cp -f "$deb" "$pool_dir/"
   pkg_count=$((pkg_count + 1))
+  return 0
 }
 
 pkg_count=0
+skipped_newer=0
+overwritten_debs=()
 
 if [ "$DRY_RUN" -eq 0 ]; then
   setup_rclone_remote
@@ -152,7 +176,7 @@ for repo_name in $(repo_names); do
           continue
         fi
 
-        copy_deb_to_pool "$deb" "$repo_name" "$component"
+        copy_deb_to_pool "$deb" "$repo_name" "$component" || continue
         repo_added=$((repo_added + 1))
       done
     done
@@ -162,6 +186,10 @@ for repo_name in $(repo_names); do
 done
 
 if [ "$pkg_count" -eq 0 ]; then
+  if [ "$skipped_newer" -gt 0 ]; then
+    echo "==> Không có gì để publish: $skipped_newer gói đã có bản mới hơn trong pool"
+    exit 0
+  fi
   echo "Không có gói nào được thêm vào pool" >&2
   exit 1
 fi
@@ -253,8 +281,24 @@ bash "$SCRIPT_DIR/verify-apt-repo.sh" "$WORK_DIR"
 
 # Đẩy .deb và khoá trước, metadata sau: nếu metadata lên trước thì trong lúc
 # upload client có thể đọc Packages trỏ tới file .deb chưa tồn tại.
+#
+# .deb bị build lại cùng version phải đi trước: URL không đổi nên cần ghi đè
+# kèm Cache-Control revalidate, nếu không CDN và client vẫn giữ bản cũ.
+# Đi trước sync để sync thấy nội dung đã trùng và bỏ qua, tránh upload 2 lần.
+if [ "${#overwritten_debs[@]}" -gt 0 ]; then
+  echo "==> Ghi đè ${#overwritten_debs[@]} gói trùng tên (build lại cùng version)"
+  printf '    %s\n' "${overwritten_debs[@]}"
+  overwrite_list="$(mktemp)"
+  printf '%s\n' "${overwritten_debs[@]}" > "$overwrite_list"
+  rclone copy "$WORK_DIR" "r2:$BUCKET" \
+    --files-from "$overwrite_list" \
+    --checksum --fast-list --stats-one-line --transfers 16 \
+    --header-upload "Cache-Control: no-cache, max-age=0, must-revalidate"
+  rm -f "$overwrite_list"
+fi
+
 echo "==> Đồng bộ pool lên r2:$BUCKET"
-# .deb có version trong tên nên không bao giờ đổi nội dung: cache vĩnh viễn.
+# .deb có version trong tên nên gần như không đổi nội dung: cache vĩnh viễn.
 # sync xoá luôn file cũ không còn trong thư mục làm việc, nhờ vậy pool
 # không giữ lại bản .deb đã bị thay thế.
 rclone sync "$WORK_DIR" "r2:$BUCKET" --exclude '**/dists/**' \
