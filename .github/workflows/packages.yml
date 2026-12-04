@@ -52,7 +52,9 @@ jobs:
     - name: Clone repository
       uses: actions/checkout@v7
       with:
-        fetch-depth: 1000
+        # workflow_dispatch không cần lịch sử: chỉ build danh sách gói truyền vào.
+        # Các event khác cần lịch sử để tính commit range và diff file thay đổi.
+        fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 1 || 1000 }}
 
     - name: Gather build summary
       id: build-info
@@ -369,6 +371,9 @@ jobs:
     steps:
     - name: Clone repository
       uses: actions/checkout@v7
+      with:
+        # Test buildorder.py chỉ cần source hiện tại.
+        fetch-depth: 1
     - name: Randomise buildorder.py test
       run: ./scripts/bin/test-buildorder-random
     - name: Randomise buildorder.py test (aarch64)
@@ -388,6 +393,9 @@ jobs:
     steps:
     - name: Clone repository
       uses: actions/checkout@v7
+      with:
+        # Chỉ cần commit message của HEAD cho tag %ci:no-build.
+        fetch-depth: 1
     - name: Get *.deb files
       uses: actions/download-artifact@v8
       with:
@@ -438,6 +446,9 @@ jobs:
     steps:
     - name: Clone repository
       uses: actions/checkout@v7
+      with:
+        # Job này chỉ publish .deb và dựng metadata, không cần lịch sử commit.
+        fetch-depth: 1
     - name: Get *.deb files
       uses: actions/download-artifact@v8
       with:

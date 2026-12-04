@@ -27,6 +27,9 @@ jobs:
     steps:
     - name: Clone repository
       uses: actions/checkout@v7
+      with:
+        # Script tự clone nguồn GitLab riêng, không dùng lịch sử repo này.
+        fetch-depth: 1
 
     - name: Install tools
       run: |
