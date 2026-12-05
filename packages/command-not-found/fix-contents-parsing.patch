@@ -1,0 +1,19 @@
+--- a/generate-db.js
++++ b/generate-db.js
+@@ -174,8 +174,14 @@
+     // Where `path/to/file` is the path to the file in the package, and `package`
+     // is the name of the package that provides this file.
+     lines.forEach((line) => {
+-      const [path, packageName] = line.split(" ");
+-      fileMap.set(path, packageName);
++      // apt-ftparchive pads the separator with tabs and extra spaces so that
++      // the columns line up. Splitting on a single space left the path with
++      // trailing whitespace and the package name empty, so every command in
++      // the generated database ended up with an empty package. The package is
++      // the last field; the path is everything before the final whitespace run.
++      const match = line.trim().match(/^(\S.*\S|\S)\s+(\S+)$/);
++      if (!match) return;
++      fileMap.set(match[1], match[2]);
+     });
+   else if (pkg_format === "pacman") {
+     // Data format:
