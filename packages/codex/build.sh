@@ -3,9 +3,9 @@ TERMUX_PKG_DESCRIPTION="Lightweight coding agent that runs in your terminal"
 TERMUX_PKG_LICENSE="Apache-2.0, MIT"
 TERMUX_PKG_LICENSE_FILE="../LICENSE, ../NOTICE"
 TERMUX_PKG_MAINTAINER="Gouranga Das Samrat <gouranga.das.khulna@gmail.com>"
-TERMUX_PKG_VERSION="0.173.0"
+TERMUX_PKG_VERSION="0.174.0"
 TERMUX_PKG_SRCURL="https://github.com/openai/codex/archive/refs/tags/rust-v$TERMUX_PKG_VERSION.tar.gz"
-TERMUX_PKG_SHA256=752ec1791e3303173fcd7d144a6fe22d7a6a63e1905bbed0f8d6a65749ad849e
+TERMUX_PKG_SHA256=e0348cac37dcd3bf0edb6802c24516f79121e80f0fc65f9ca2fba3fc3b5d5e53
 TERMUX_PKG_DEPENDS="git, libc++, openssl"
 TERMUX_PKG_RECOMMENDS="ripgrep"
 TERMUX_PKG_BUILD_IN_SRC=true
@@ -15,13 +15,22 @@ TERMUX_PKG_AUTO_UPDATE=true
 TERMUX_PKG_UPDATE_VERSION_SED_REGEXP='s/rust-v//'
 
 termux_step_pre_configure() {
+	# Build with the Rust release codex is written against, which can be newer
+	# than the repository default (0.174.0 needs 1.99.1 for VecDeque::retain_back).
+	local _rust_toolchain=
+	if [[ -f codex-rs/rust-toolchain.toml ]]; then
+		_rust_toolchain=$(sed -n 's/^channel = "\(.*\)"/\1/p' codex-rs/rust-toolchain.toml)
+	fi
+	if [[ -n "${_rust_toolchain}" ]]; then
+		export TERMUX_RUST_VERSION="${_rust_toolchain}"
+	fi
+
 	termux_setup_rust
 
 	cd codex-rs
 
-	# Upstream pins rust 1.95.0, which predates std's Android file-locking
-	# (rust-lang/rust#157038, in 1.98+). Use the toolchain set up by
-	# termux_setup_rust instead.
+	# Components listed in the file are not needed; rustup selects the pinned
+	# channel through TERMUX_RUST_VERSION instead.
 	rm -f rust-toolchain.toml rust-toolchain
 
 	: "${CARGO_HOME:=$HOME/.cargo}"
