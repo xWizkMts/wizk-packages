@@ -2,10 +2,9 @@ TERMUX_PKG_HOMEPAGE=https://github.com/go-task/task
 TERMUX_PKG_DESCRIPTION="A task runner / simpler Make alternative written in Go"
 TERMUX_PKG_LICENSE="MIT"
 TERMUX_PKG_MAINTAINER="Gouranga Das Samrat <gouranga.das.khulna@gmail.com>"
-TERMUX_PKG_VERSION="3.53.1"
-TERMUX_PKG_REVISION=1
+TERMUX_PKG_VERSION="3.55.0"
 TERMUX_PKG_SRCURL="https://github.com/go-task/task/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz"
-TERMUX_PKG_SHA256=dd22395f4548ba58bc3adf83cb9ce33f1c5fad7e7c5f0a229bb2709af439fa9a
+TERMUX_PKG_SHA256=46dd88f70bfb2bb5592a535c3dc59a8f05c7422ef26ccc17b59bef758b16633b
 TERMUX_PKG_AUTO_UPDATE=true
 TERMUX_PKG_BUILD_IN_SRC=true
 
