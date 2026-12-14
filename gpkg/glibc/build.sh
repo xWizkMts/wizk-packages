@@ -233,3 +233,25 @@ termux_step_make_install_multilib() {
 
 	termux_glibc_make_syscall_without_fsc
 }
+
+# glibc đọc DNS từ $PREFIX/etc/resolv.conf; gói openssl-glibc không phải lúc nào
+# cũng được cài nên tự tạo symlink tới file của Termux nếu còn thiếu.
+termux_step_create_debscripts() {
+	{
+		echo "#!$TERMUX_PREFIX_CLASSICAL/bin/sh"
+		echo "mkdir -p \"$TERMUX_PREFIX/etc\""
+		echo "for file in resolv.conf hosts; do"
+		echo "	if [ -e \"$TERMUX_PREFIX/etc/\$file\" ]; then"
+		echo "		continue"
+		echo "	fi"
+		echo "	if [ -e \"$TERMUX_PREFIX_CLASSICAL/etc/\$file\" ]; then"
+		echo "		ln -s \"$TERMUX_PREFIX_CLASSICAL/etc/\$file\" \"$TERMUX_PREFIX/etc/\$file\""
+		echo "	elif [ \"\$file\" = resolv.conf ]; then"
+		echo "		printf 'nameserver 8.8.8.8\\nnameserver 8.8.4.4\\n' > \"$TERMUX_PREFIX/etc/\$file\""
+		echo "	else"
+		echo "		printf '127.0.0.1 localhost\\n' > \"$TERMUX_PREFIX/etc/\$file\""
+		echo "	fi"
+		echo "done"
+		echo "exit 0"
+	} > postinst
+}
