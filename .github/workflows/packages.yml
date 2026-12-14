@@ -58,13 +58,6 @@ jobs:
         # Các event khác cần lịch sử để tính commit range và diff file thay đổi.
         fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 1 || 1000 }}
 
-    # Bước install của glibc chạy ldconfig/localedef aarch64, cần binfmt để
-    # thực thi binary kiến trúc đích trên runner x86_64.
-    - name: Set up QEMU
-      run: |
-        docker run --rm --privileged tonistiigi/binfmt --install arm64,arm
-        ls /proc/sys/fs/binfmt_misc/
-
     - name: Gather build summary
       id: build-info
       env:
@@ -251,6 +244,21 @@ jobs:
           fi
         fi
         echo "needs-docker-build=$needs_docker_build" >> $GITHUB_OUTPUT
+
+        # Chỉ build glibc mới cần binfmt để chạy binary aarch64 trên runner x86_64.
+        has_glibc=false
+        if [ -f ./build_gpkg_packages.txt ]; then
+          has_glibc=true
+        fi
+        echo "has-glibc=$has_glibc" >> $GITHUB_OUTPUT
+
+    # Bước install của glibc chạy ldconfig/localedef aarch64, cần binfmt để
+    # thực thi binary kiến trúc đích trên runner x86_64.
+    - name: Set up QEMU
+      if: ${{ steps.build-info.outputs.has-glibc == 'true' }}
+      run: |
+        docker run --rm --privileged tonistiigi/binfmt --install arm64,arm
+        ls /proc/sys/fs/binfmt_misc/
 
     - name: Lint packages
       run: |
