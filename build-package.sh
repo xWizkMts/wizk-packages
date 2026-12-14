@@ -435,12 +435,6 @@ source "$TERMUX_SCRIPTDIR/scripts/build/termux_step_finish_build.sh"
 # shellcheck source=scripts/properties.sh
 source "$TERMUX_SCRIPTDIR/scripts/properties.sh"
 
-# Gói glibc nằm ngoài repo.json (gpkg/) và chỉ được build bằng --library glibc.
-if [[ -d "$TERMUX_SCRIPTDIR/gpkg" ]] && ! grep -qx "gpkg" <<< "$TERMUX_PACKAGES_DIRECTORIES"; then
-	TERMUX_PACKAGES_DIRECTORIES+=$'\n'"gpkg"
-	export TERMUX_PACKAGES_DIRECTORIES
-fi
-
 if [[ "$TERMUX_ON_DEVICE_BUILD" == "true" ]]; then
 	# Setup TERMUX_APP_PACKAGE_MANAGER
 	# shellcheck source=/dev/null

@@ -38,9 +38,7 @@ termux_step_setup_variables() {
 
 	if [ "$TERMUX_PACKAGE_LIBRARY" = "glibc" ]; then
 		termux_build_props__set_termux_prefix_dir_and_sub_variables "$TERMUX__PREFIX_GLIBC"
-		if [ "$TERMUX_ON_DEVICE_BUILD" = "false" ]; then
-			# CGCT biên dịch cứng prefix com.termux; biến này chuyển các đường dẫn
-			# include/lib sang prefix thực tế của app.
+		if [ "$TERMUX_ON_DEVICE_BUILD" = "false" ] && [ "$TERMUX_PREFIX" != "$CGCT_DEFAULT_PREFIX" ]; then
 			export CGCT_APP_PREFIX="$TERMUX_PREFIX"
 		fi
 		if ! termux_package__is_package_name_have_glibc_prefix "$TERMUX_PKG_NAME"; then
@@ -172,10 +170,10 @@ termux_step_setup_variables() {
 	TERMUX_PKG_ON_DEVICE_BUILD_NOT_SUPPORTED=false # if the package does not support compilation on a device, then this package should not be compiled on devices
 	TERMUX_PKG_SETUP_PYTHON=false # setting python to compile a package
 	TERMUX_PYTHON_VERSION="$( # get the latest version of python
-		if [[ "${TERMUX_PACKAGE_LIBRARY}" == "glibc" && -f "$TERMUX_SCRIPTDIR/gpkg/python/build.sh" ]]; then
-			. "$TERMUX_SCRIPTDIR/gpkg/python/build.sh"
-		else
+		if [[ "${TERMUX_PACKAGE_LIBRARY}" == "bionic" ]]; then
 			. "$TERMUX_SCRIPTDIR/packages/python/build.sh"
+		else # glibc
+			. "$TERMUX_SCRIPTDIR/gpkg/python/build.sh"
 		fi
 		echo "$_MAJOR_VERSION"
 	)"
@@ -187,10 +185,10 @@ termux_step_setup_variables() {
 	TERMUX_PYTHON_CROSSENV_BUILDHOME="$TERMUX_PYTHON_CROSSENV_PREFIX/build/lib/python${TERMUX_PYTHON_VERSION}"
 	TERMUX_PYTHON_HOME=$TERMUX__PREFIX__LIB_DIR/python${TERMUX_PYTHON_VERSION} # location of python libraries
 	TERMUX_LLVM_VERSION="$( # get the latest version of LLVM
-		if [[ "${TERMUX_PACKAGE_LIBRARY}" == "glibc" && -f "$TERMUX_SCRIPTDIR/gpkg/llvm/build.sh" ]]; then
-			. "$TERMUX_SCRIPTDIR/gpkg/llvm/build.sh"
-		else
+		if [[ "${TERMUX_PACKAGE_LIBRARY}" == "bionic" ]]; then
 			. "$TERMUX_SCRIPTDIR/packages/libllvm/build.sh"
+		else # glibc
+			. "$TERMUX_SCRIPTDIR/gpkg/llvm/build.sh"
 		fi
 		echo "$TERMUX_PKG_VERSION"
 	)"

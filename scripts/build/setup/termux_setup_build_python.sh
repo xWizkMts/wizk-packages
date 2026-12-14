@@ -26,12 +26,12 @@ termux_setup_build_python() {
 		local _PYTHON_SRCURL
 		local _PYTHON_SHA256
 		local _PYTHON_FOLDER
-		if [[ "${TERMUX_PACKAGE_LIBRARY}" == "glibc" && -f "$TERMUX_SCRIPTDIR/gpkg/python/build.sh" ]]; then
-			_PYTHON_SRCURL="$(. "$TERMUX_SCRIPTDIR/gpkg/python/build.sh"; echo "$TERMUX_PKG_SRCURL")"
-			_PYTHON_SHA256="$(. "$TERMUX_SCRIPTDIR/gpkg/python/build.sh"; echo "$TERMUX_PKG_SHA256")"
-		else
+		if [[ "${TERMUX_PACKAGE_LIBRARY}" == "bionic" ]]; then
 			_PYTHON_SRCURL="$(. "$TERMUX_SCRIPTDIR/packages/python/build.sh"; echo "$TERMUX_PKG_SRCURL")"
 			_PYTHON_SHA256="$(. "$TERMUX_SCRIPTDIR/packages/python/build.sh"; echo "$TERMUX_PKG_SHA256")"
+		else # glibc
+			_PYTHON_SRCURL="$(. "$TERMUX_SCRIPTDIR/gpkg/python/build.sh"; echo "$TERMUX_PKG_SRCURL")"
+			_PYTHON_SHA256="$(. "$TERMUX_SCRIPTDIR/gpkg/python/build.sh"; echo "$TERMUX_PKG_SHA256")"
 		fi
 		if [[ "${TERMUX_PACKAGES_OFFLINE-false}" = "true" ]]; then
 			_PYTHON_FOLDER=${TERMUX_SCRIPTDIR}/build-tools/python-${TERMUX_PYTHON_VERSION}

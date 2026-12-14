@@ -163,8 +163,8 @@ for repo_name in $(repo_names); do
   while read -r pkg; do
     [ -n "$pkg" ] || continue
 
-    # Mỗi gói có thể sinh ra gói chính, gói -static và biến thể -glibc.
-    for pattern in "${pkg}_*.deb" "${pkg}-static_*.deb" "${pkg}-glibc_*.deb" "${pkg}-glibc-static_*.deb"; do
+    # Mỗi gói có thể sinh ra gói chính và gói -static
+    for pattern in "${pkg}_*.deb" "${pkg}-static_*.deb"; do
       for deb in "$DEB_DIR"/$pattern; do
         [ -f "$deb" ] || continue
 
