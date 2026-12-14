@@ -10,11 +10,13 @@ on:
     - 'packages/**'
     - 'root-packages/**'
     - 'x11-packages/**'
+    - 'gpkg/**'
   pull_request:
     paths:
     - 'packages/**'
     - 'root-packages/**'
     - 'x11-packages/**'
+    - 'gpkg/**'
   workflow_dispatch:
     inputs:
       packages:
@@ -93,6 +95,19 @@ jobs:
         mkdir -p ./artifacts ./debs
         touch ./debs/.placeholder
 
+        # gpkg chứa các gói build bằng glibc; publish chung vào wizkterm-main.
+        mapfile -t REPO_PATHS < <(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json)
+        if [ -d gpkg ]; then
+          REPO_PATHS+=(gpkg)
+        fi
+        repo_name_for_path() {
+          if [ "$1" = "gpkg" ]; then
+            echo "wizkterm-main"
+          else
+            jq --raw-output --arg path "$1" '.[$path].name' repo.json
+          fi
+        }
+
         if [[ "${{ github.event_name }}" == "pull_request" && -n "$(git rev-list --merges "$(git fetch origin master >&2; git merge-base origin/master $HEAD_COMMIT)..$HEAD_COMMIT")" ]]; then
           # Github does not allow multiline errors, but it will interpret the escape sequence %0A as a line break.
           echo "::error ::Merge commits are not allowed in pull requests.%0AYou should rebase your commits or squash them.%0Ahttps://docs.github.com/en/get-started/using-git/using-git-rebase-on-the-command-line"
@@ -112,8 +127,8 @@ jobs:
             exit 0
           fi
 
-          for repo_path in $(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json); do
-            repo=$(jq --raw-output '.["'${repo_path}'"].name' repo.json)
+          for repo_path in "${REPO_PATHS[@]}"; do
+            repo=$(repo_name_for_path "$repo_path")
             # Parse changed files and identify new packages and deleted packages.
             # Create lists of those packages that will be passed to upload job for
             # further processing.
@@ -134,6 +149,7 @@ jobs:
                 pkg=${BASH_REMATCH[1]}
                 if [ -d "${repo_path}/${pkg}" ]; then
                   echo "$pkg" >> ./built_${repo}_packages.txt
+                  echo "$pkg" >> ./build_${repo_path}_packages.txt
                   # If there are subpackages we want to create a list of those
                   # as well
                   for file in $(find "${repo_path}/${pkg}/" -maxdepth 1 -type f -name \*.subpackage.sh | sort); do
@@ -150,13 +166,13 @@ jobs:
           # into an array
           read -a PACKAGES <<< "${MANUAL_INPUT_PACKAGES//$'\n'/ }"
           for pkg in "${PACKAGES[@]}"; do
-            repo_paths=$(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json)
             found=false
-            for repo_path in $repo_paths; do
-              repo=$(jq --raw-output '.["'${repo_path}'"].name' repo.json)
+            for repo_path in "${REPO_PATHS[@]}"; do
+              repo=$(repo_name_for_path "$repo_path")
               if [ -d "${repo_path}/${pkg}" ]; then
                 found=true
                 echo "$pkg" >> ./built_${repo}_packages.txt
+                echo "$pkg" >> ./build_${repo_path}_packages.txt
                 for subpkg in $(find "${repo_path}/${pkg}/" -maxdepth 1 -type f -name \*.subpackage.sh | sort); do
                   echo "$(basename "${subpkg%%.subpackage.sh}")" >> ./built_${repo}_subpackages.txt
                 done
@@ -185,9 +201,15 @@ jobs:
           fi
         done
 
+        for repo_path in "${REPO_PATHS[@]}"; do
+          if [ -f "./build_${repo_path}_packages.txt" ]; then
+            sort -u "./build_${repo_path}_packages.txt" -o "./build_${repo_path}_packages.txt"
+          fi
+        done
+
         declare -a packages=()
-        for repo_path in $(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json); do
-          repo=$(jq --raw-output '.["'${repo_path}'"].name' repo.json)
+        for repo_path in "${REPO_PATHS[@]}"; do
+          repo=$(repo_name_for_path "$repo_path")
           if [ -f "./built_${repo}_packages.txt" ]; then
             packages+=($(cat "./built_${repo}_packages.txt"))
           fi
@@ -223,13 +245,32 @@ jobs:
         fi
         echo "needs-docker-build=$needs_docker_build" >> $GITHUB_OUTPUT
 
+        # Chỉ build glibc mới cần binfmt để chạy binary aarch64 trên runner x86_64.
+        has_glibc=false
+        if [ -f ./build_gpkg_packages.txt ]; then
+          has_glibc=true
+        fi
+        echo "has-glibc=$has_glibc" >> $GITHUB_OUTPUT
+
+    # Bước install của glibc chạy ldconfig/localedef aarch64, cần binfmt để
+    # thực thi binary kiến trúc đích trên runner x86_64.
+    - name: Set up QEMU
+      if: ${{ steps.build-info.outputs.has-glibc == 'true' }}
+      run: |
+        docker run --rm --privileged tonistiigi/binfmt --install arm64,arm
+        ls /proc/sys/fs/binfmt_misc/
+
     - name: Lint packages
       run: |
+        mapfile -t REPO_PATHS < <(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json)
+        if [ -d gpkg ]; then
+          REPO_PATHS+=(gpkg)
+        fi
+
         declare -a package_recipes=()
-        for repo_path in $(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json); do
-          repo=$(jq --raw-output '.["'${repo_path}'"].name' repo.json)
-          if [ -f "./built_${repo}_packages.txt" ]; then
-            package_recipes+=($(cat "./built_${repo}_packages.txt" | repo_path="${repo_path}" awk '{print ENVIRON["repo_path"]"/"$1"/build.sh"}'))
+        for repo_path in "${REPO_PATHS[@]}"; do
+          if [ -f "./build_${repo_path}_packages.txt" ]; then
+            package_recipes+=($(cat "./build_${repo_path}_packages.txt" | repo_path="${repo_path}" awk '{print ENVIRON["repo_path"]"/"$1"/build.sh"}'))
           fi
         done
 
@@ -283,27 +324,32 @@ jobs:
         size /var/lib
         size /var/
 
-    - name: Import repository public key into build container
-      if: ${{ steps.build-info.outputs.skip-building != 'true' }}
-      run: |
-        # Container verify Release.gpg bằng keyring của user builder, nên khoá
-        # công khai của repo phải được import trước khi build.
-        ./scripts/run-docker.sh true
-        docker cp apt-keys/wizkterm.gpg termux-package-builder:/tmp/wizkterm.gpg
-        ./scripts/run-docker.sh gpg --batch --import /tmp/wizkterm.gpg
-
     - name: Build packages
       if: ${{ steps.build-info.outputs.skip-building != 'true' }}
       run: |
-        declare -a packages=()
-        for repo_path in $(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json); do
-          repo=$(jq --raw-output '.["'${repo_path}'"].name' repo.json)
-          if [ -f "./built_${repo}_packages.txt" ]; then
-            packages+=($(cat "./built_${repo}_packages.txt"))
+        mapfile -t REPO_PATHS < <(jq --raw-output 'del(.pkg_format) | keys | .[]' repo.json)
+        if [ -d gpkg ]; then
+          REPO_PATHS+=(gpkg)
+        fi
+
+        declare -a bionic_packages=()
+        declare -a glibc_packages=()
+        for repo_path in "${REPO_PATHS[@]}"; do
+          if [ ! -f "./build_${repo_path}_packages.txt" ]; then
+            continue
           fi
+          while read -r pkg; do
+            [ -n "$pkg" ] || continue
+            if [ "$repo_path" = "gpkg" ]; then
+              glibc_packages+=("${repo_path}/${pkg}")
+            else
+              bionic_packages+=("${repo_path}/${pkg}")
+            fi
+          done < "./build_${repo_path}_packages.txt"
         done
 
-        echo "packages: ${packages[*]}"
+        echo "bionic packages: ${bionic_packages[*]}"
+        echo "glibc packages: ${glibc_packages[*]}"
 
         # Chế độ seed: build không kiểm tra dependency (-s) để đưa gói nằm
         # trong chu trình phụ thuộc vào repo trống, phá vỡ chu trình.
@@ -313,8 +359,25 @@ jobs:
           build_flags=(-s -C)
         fi
 
-        if [[ "${#packages[@]}" -gt 0 ]]; then
-          ./scripts/run-docker.sh -d ./build-package.sh "${build_flags[@]}" -a "${{ matrix.target_arch }}" "${packages[@]}"
+        if [[ "${#bionic_packages[@]}" -gt 0 ]]; then
+          # Container verify Release.gpg bằng keyring của user builder, nên khoá
+          # công khai của repo phải được import trước khi build.
+          ./scripts/run-docker.sh true
+          docker cp apt-keys/wizkterm.gpg termux-package-builder:/tmp/wizkterm.gpg
+          ./scripts/run-docker.sh gpg --batch --import /tmp/wizkterm.gpg
+          ./scripts/run-docker.sh -d ./build-package.sh "${build_flags[@]}" -a "${{ matrix.target_arch }}" "${bionic_packages[@]}"
+        fi
+
+        if [[ "${#glibc_packages[@]}" -gt 0 ]]; then
+          # Image CGCT dựng sẵn toolchain glibc; CGCT nằm ở đường dẫn của app
+          # com.termux nên phải trỏ CGCT_DIR sang đó trong container.
+          export TERMUX_BUILDER_IMAGE_NAME=ghcr.io/termux/package-builder-cgct
+          export CONTAINER_NAME=termux-package-builder-cgct
+          ./scripts/run-docker.sh true
+          docker cp apt-keys/wizkterm.gpg "$CONTAINER_NAME:/tmp/wizkterm.gpg"
+          ./scripts/run-docker.sh gpg --batch --import /tmp/wizkterm.gpg
+          ./scripts/run-docker.sh bash -c 'printf "%s\n" "CGCT_DIR=/data/data/com.termux/cgct" > "$HOME/.termuxrc"'
+          ./scripts/run-docker.sh -d ./build-package.sh "${build_flags[@]}" -a "${{ matrix.target_arch }}" --library glibc "${glibc_packages[@]}"
         fi
 
     - name: Generate build artifacts
@@ -334,8 +397,8 @@ jobs:
           # creating an archive.
           if [ -f "./debs/built_${repo}_packages.txt" ] && [ -d "output" ]; then
             while read -r pkg; do
-              # Match both $pkg.deb and $pkg-static.deb.
-              find output \( -name "$pkg_*.deb" -o -name "$pkg-static_*.deb" \) -type f -print0 | xargs -0r mv -t debs/
+              # Match gói chính, -static và biến thể -glibc.
+              find output \( -name "${pkg}_*.deb" -o -name "${pkg}-static_*.deb" -o -name "${pkg}-glibc_*.deb" -o -name "${pkg}-glibc-static_*.deb" \) -type f -print0 | xargs -0r mv -t debs/
             done < <(cat "./debs/built_${repo}_packages.txt")
           fi
         done

@@ -12,6 +12,7 @@ TERMUX_PACKAGES_DIRECTORIES="
 packages
 root-packages
 x11-packages
+gpkg
 "
 
 # Please keep synchronized with the logic of lines 468-547 of 'build-package.sh'.
@@ -42,13 +43,17 @@ done
 for ((i=0; i<${#PACKAGE_LIST[@]}; i++)); do
 	TERMUX_PKG_NAME=$(basename "${PACKAGE_LIST[i]}")
 	TERMUX_PKG_BUILDER_DIR=
-	for package_directory in $TERMUX_PACKAGES_DIRECTORIES; do
-		if [ -d "${TERMUX_SCRIPTDIR}/${package_directory}/${TERMUX_PKG_NAME}" ]; then
-			TERMUX_PKG_BUILDER_DIR="${TERMUX_SCRIPTDIR}/$package_directory/$TERMUX_PKG_NAME"
-			break
-		fi
-	done
-	if [ -z "${TERMUX_PKG_BUILDER_DIR}" ]; then
+	if [[ "${PACKAGE_LIST[i]}" == *"/"* ]]; then
+		TERMUX_PKG_BUILDER_DIR="$(realpath "${PACKAGE_LIST[i]}")"
+	else
+		for package_directory in $TERMUX_PACKAGES_DIRECTORIES; do
+			if [ -d "${TERMUX_SCRIPTDIR}/${package_directory}/${TERMUX_PKG_NAME}" ]; then
+				TERMUX_PKG_BUILDER_DIR="${TERMUX_SCRIPTDIR}/$package_directory/$TERMUX_PKG_NAME"
+				break
+			fi
+		done
+	fi
+	if [ -z "${TERMUX_PKG_BUILDER_DIR}" ] || [ ! -d "${TERMUX_PKG_BUILDER_DIR}" ]; then
 		echo "$DRY_RUN_SCRIPT_NAME: No package $TERMUX_PKG_NAME found in any of the enabled repositories. Are you trying to set up a custom repository?"
 		exit 1
 	fi
