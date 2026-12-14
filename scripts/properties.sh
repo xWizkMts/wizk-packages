@@ -2207,6 +2207,9 @@ if [[ ! -f "$TERMUX_PKGS__BUILD__REPO_ROOT_DIR/repo.json" ]]; then
 else
     export TERMUX_PACKAGES_DIRECTORIES
     TERMUX_PACKAGES_DIRECTORIES=$(jq --raw-output 'del(.pkg_format) | keys | .[]' "$TERMUX_PKGS__BUILD__REPO_ROOT_DIR/repo.json")
+    if [[ -d "$TERMUX_PKGS__BUILD__REPO_ROOT_DIR/gpkg" ]]; then
+        TERMUX_PACKAGES_DIRECTORIES+=$'\n'"gpkg"
+    fi
 
     for url in $(jq -r 'del(.pkg_format) | .[] | .url' "$TERMUX_PKGS__BUILD__REPO_ROOT_DIR/repo.json"); do
         TERMUX_REPO_URL+=("$url")
@@ -2230,8 +2233,8 @@ fi
 TERMUX_CLEANUP_BUILT_PACKAGES_THRESHOLD="$(( 5 * 1024 ** 3 ))" # 5 GiB
 __termux_build_props__add_variables_validator_actions "TERMUX_CLEANUP_BUILT_PACKAGES_THRESHOLD" "unsigned_int"
 
-# Path to CGCT tools
-CGCT_DEFAULT_PREFIX="/data/data/com.wizkterm/files/usr/glibc"
+# Path to CGCT tools (prefix mặc định của toolchain CGCT upstream là com.termux)
+CGCT_DEFAULT_PREFIX="/data/data/com.termux/files/usr/glibc"
 __termux_build_props__add_variables_validator_actions "CGCT_DEFAULT_PREFIX" "safe_absolute_path invalid_termux_prefix_paths"
 
 export CGCT_DIR="$TERMUX_APP__DATA_DIR/cgct"
