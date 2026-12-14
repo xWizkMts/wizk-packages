@@ -7,6 +7,12 @@ start_time="$(date +%10s.%3N)"
 TERMUX_SCRIPTDIR=$(realpath "$(dirname "$0")/../")
 . "$TERMUX_SCRIPTDIR/scripts/properties.sh"
 
+# Gói glibc nằm ngoài repo.json (gpkg/) nên phải thêm vào danh sách tìm kiếm.
+if [[ -d "$TERMUX_SCRIPTDIR/gpkg" ]] && ! grep -qx "gpkg" <<< "$TERMUX_PACKAGES_DIRECTORIES"; then
+	TERMUX_PACKAGES_DIRECTORIES+=$'\n'"gpkg"
+	export TERMUX_PACKAGES_DIRECTORIES
+fi
+
 check_package_license() {
 	local pkg_licenses license license_ok=true
 	IFS=',' read -ra pkg_licenses <<< "${1//, /,}"
