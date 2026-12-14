@@ -62,16 +62,8 @@ jobs:
     # thực thi binary kiến trúc đích trên runner x86_64.
     - name: Set up QEMU
       run: |
-        while true; do
-          {
-            sudo apt update
-            yes | sudo apt install qemu-user qemu-user-static binfmt-support
-          } || continue
-          break
-        done
-        sudo update-binfmts --enable qemu-aarch64
-        sudo update-binfmts --enable qemu-arm
-        docker run --rm --privileged tonistiigi/binfmt --install all
+        docker run --rm --privileged tonistiigi/binfmt --install arm64,arm
+        ls /proc/sys/fs/binfmt_misc/
 
     - name: Gather build summary
       id: build-info
