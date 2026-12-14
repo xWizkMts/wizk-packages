@@ -58,6 +58,21 @@ jobs:
         # Các event khác cần lịch sử để tính commit range và diff file thay đổi.
         fetch-depth: ${{ github.event_name == 'workflow_dispatch' && 1 || 1000 }}
 
+    # Bước install của glibc chạy ldconfig/localedef aarch64, cần binfmt để
+    # thực thi binary kiến trúc đích trên runner x86_64.
+    - name: Set up QEMU
+      run: |
+        while true; do
+          {
+            sudo apt update
+            yes | sudo apt install qemu-user qemu-user-static binfmt-support
+          } || continue
+          break
+        done
+        sudo update-binfmts --enable qemu-aarch64
+        sudo update-binfmts --enable qemu-arm
+        docker run --rm --privileged tonistiigi/binfmt --install all
+
     - name: Gather build summary
       id: build-info
       env:
