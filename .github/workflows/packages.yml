@@ -437,9 +437,9 @@ jobs:
       queue: max
     permissions:
       contents: read
-    # Chỉ publish từ repo chính. Cho phép workflow_dispatch từ bất kỳ branch
-    # để test (ví dụ build 'nano' rồi đẩy thử lên repo).
-    if: github.repository == 'xWizkMts/wizk-packages' && (github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch')
+    # Chỉ publish từ branch master, kể cả khi workflow được chạy thủ công.
+    # Các branch test và pull request chỉ được build/kiểm tra, không được đẩy lên R2.
+    if: github.repository == 'xWizkMts/wizk-packages' && github.ref == 'refs/heads/master'
     # Phụ thuộc upload-test để .deb xung đột không bao giờ được publish.
     needs: [build, upload-test]
     runs-on: ubuntu-latest
