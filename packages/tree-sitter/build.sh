@@ -2,9 +2,9 @@ TERMUX_PKG_HOMEPAGE=https://tree-sitter.github.io/
 TERMUX_PKG_DESCRIPTION="An incremental parsing system for programming tools"
 TERMUX_PKG_LICENSE="MIT"
 TERMUX_PKG_MAINTAINER="Joshua Kahn <tom@termux.dev>"
-TERMUX_PKG_VERSION="0.27.0"
+TERMUX_PKG_VERSION="0.27.2"
 TERMUX_PKG_SRCURL="https://github.com/tree-sitter/tree-sitter/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz"
-TERMUX_PKG_SHA256=d35c96e68736bd9569d2757c3cc71052485f33082c3825f1aed9d0e86013a159
+TERMUX_PKG_SHA256=356528363bf7fbad12a2cfeb5a2678c0118ef886a4d69ad9a379db5fdef0735f
 TERMUX_PKG_BREAKS="libtreesitter"
 TERMUX_PKG_REPLACES="libtreesitter"
 TERMUX_PKG_AUTO_UPDATE=true
@@ -69,9 +69,8 @@ termux_step_pre_configure() {
 	# causes 32bit builds to fail if set
 	unset CFLAGS
 
-	# error: function-like macro '__GLIBC_USE' is not defined
-	# solution borrowed from packages/oma/build.sh
-	export BINDGEN_EXTRA_CLANG_ARGS_"${CARGO_TARGET_NAME//-/_}"="--sysroot ${TERMUX_STANDALONE_TOOLCHAIN}/sysroot --target=${CARGO_TARGET_NAME}"
+	# Keep Cargo's target key unversioned, but pass the API level to Clang.
+	export BINDGEN_EXTRA_CLANG_ARGS_"${CARGO_TARGET_NAME//-/_}"="--sysroot ${TERMUX_STANDALONE_TOOLCHAIN}/sysroot --target=${CARGO_TARGET_NAME}${TERMUX_PKG_API_LEVEL}"
 }
 
 termux_step_post_make_install() {

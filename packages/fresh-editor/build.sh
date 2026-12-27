@@ -2,9 +2,9 @@ TERMUX_PKG_HOMEPAGE=https://getfresh.dev/
 TERMUX_PKG_DESCRIPTION="Text editor for your terminal: easy, powerful and fast"
 TERMUX_PKG_LICENSE="GPL-2.0-only"
 TERMUX_PKG_MAINTAINER="@termux"
-TERMUX_PKG_VERSION="0.5.1"
+TERMUX_PKG_VERSION="0.5.10"
 TERMUX_PKG_SRCURL="https://github.com/sinelaw/fresh/releases/download/v$TERMUX_PKG_VERSION/fresh-editor-$TERMUX_PKG_VERSION-source.tar.gz"
-TERMUX_PKG_SHA256=a80c672114a2d093ad7e303ba5cf909e3e012d8066764e541a02d0da048ee8fc
+TERMUX_PKG_SHA256=7390718794b6561db7c7b6b13fae195049f794888a0e84795e29975492b2a8ee
 TERMUX_PKG_AUTO_UPDATE=true
 TERMUX_PKG_BUILD_IN_SRC=true
 
@@ -65,12 +65,8 @@ termux_step_pre_configure() {
 		echo "$crate = { path = \"./vendor/$crate\" }" >> Cargo.toml
 	done
 
-	# error: function-like macro '__GLIBC_USE' is not defined
-	export BINDGEN_EXTRA_CLANG_ARGS="--sysroot ${TERMUX_STANDALONE_TOOLCHAIN}/sysroot"
-	case "${TERMUX_ARCH}" in
-	arm) BINDGEN_EXTRA_CLANG_ARGS+=" --target=arm-linux-androideabi" ;;
-	*) BINDGEN_EXTRA_CLANG_ARGS+=" --target=${TERMUX_ARCH}-linux-android" ;;
-	esac
+	# NDK r30 requires an API level when bindgen parses the bionic headers.
+	export BINDGEN_EXTRA_CLANG_ARGS="--sysroot ${TERMUX_STANDALONE_TOOLCHAIN}/sysroot --target=${TERMUX_HOST_PLATFORM}${TERMUX_PKG_API_LEVEL}"
 }
 
 termux_step_make() {

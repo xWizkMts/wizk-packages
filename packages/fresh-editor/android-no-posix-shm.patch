@@ -1,0 +1,47 @@
+Bionic has no shm_open/shm_unlink. Use the existing unsupported-transport
+response for POSIX shared memory, keeping file and direct transfers intact.
+
+--- a/crates/fresh-editor/src/services/terminal/graphics/command.rs
++++ b/crates/fresh-editor/src/services/terminal/graphics/command.rs
+@@ -418,5 +418,5 @@
+ /// ([`SHM_OPEN_FLAGS`]), checked to be a shared memory object
+ /// ([`is_shared_memory_object`]) and read ([`read_object`]).
+-#[cfg(unix)]
++#[cfg(all(unix, not(target_os = "android")))]
+ fn read_shared_memory(cmd: &Command, payload: &[u8]) -> Result<Vec<u8>> {
+     use std::os::fd::FromRawFd;
+@@ -464,5 +464,5 @@
+ /// How `shm_open` opens the object. On Linux the name is a file in
+ /// `/dev/shm`, which could be a FIFO: opening one must not block.
+-#[cfg(all(unix, not(target_os = "macos")))]
++#[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+ const SHM_OPEN_FLAGS: libc::c_int = libc::O_RDONLY | libc::O_NONBLOCK;
+
+@@ -475,5 +475,5 @@
+ /// names are files in `/dev/shm`, which could be a FIFO or a device, so it
+ /// must be a regular file.
+-#[cfg(all(unix, not(target_os = "macos")))]
++#[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+ fn is_shared_memory_object(meta: &std::fs::Metadata) -> bool {
+     meta.is_file()
+@@ -492,5 +492,5 @@
+ /// program shrank the object while it was being copied, and a short read
+ /// is just an error.
+-#[cfg(all(unix, not(target_os = "macos")))]
++#[cfg(all(unix, not(any(target_os = "macos", target_os = "android"))))]
+ fn read_object(file: &std::fs::File, offset: u64, end: u64, _len: u64) -> Result<Vec<u8>> {
+     use std::os::unix::fs::FileExt;
+@@ -531,5 +531,5 @@
+ }
+
+-#[cfg(not(unix))]
++#[cfg(any(not(unix), target_os = "android"))]
+ fn read_shared_memory(_cmd: &Command, _payload: &[u8]) -> Result<Vec<u8>> {
+     Err("shared memory is not supported on this platform".into())
+@@ -570,5 +570,5 @@
+     }
+
+-    #[cfg(unix)]
++    #[cfg(all(unix, not(target_os = "android")))]
+     #[test]
+     fn shared_memory_is_read_and_unlinked() {
