@@ -2,14 +2,16 @@ TERMUX_PKG_HOMEPAGE=https://neocmakelsp.github.io/
 TERMUX_PKG_DESCRIPTION="a cmake lsp based on tower-lsp and treesitter"
 TERMUX_PKG_LICENSE=MIT
 TERMUX_PKG_MAINTAINER=@termux
-TERMUX_PKG_VERSION="0.11.1"
+TERMUX_PKG_VERSION="0.12.0"
 TERMUX_PKG_SRCURL=https://github.com/neocmakelsp/neocmakelsp/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz
-TERMUX_PKG_SHA256=4d562ace6e26ef2c93bb8cec91e85db1241b6e0990d67d76ae87cff2f422e5a4
+TERMUX_PKG_SHA256=4852cb598c984e920c9e3a36dd23804c2515b778c14ebdfc9b8a85407402e569
 TERMUX_PKG_DEPENDS="cmake"
 TERMUX_PKG_BUILD_IN_SRC=true
 TERMUX_PKG_AUTO_UPDATE=true
 
 termux_step_pre_configure() {
+	# neocmakelsp 0.12 requires Rust 1.99 or newer.
+	export TERMUX_RUST_VERSION=1.99.1
 	termux_setup_rust
 
 	rm -f meson.build
