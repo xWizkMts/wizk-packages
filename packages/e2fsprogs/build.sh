@@ -39,8 +39,8 @@ include/com_err.h
 lib/e2fsprogs
 share/et
 share/ss
-share/man/man1/compile_et.1
-share/man/man1/mk_cmds.1
+share/man/man1/compile_et.1.gz
+share/man/man1/mk_cmds.1.gz
 share/man/man8/e2scrub.8.gz
 share/man/man8/e2scrub_all.8.gz"
 
