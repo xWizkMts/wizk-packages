@@ -6,9 +6,9 @@ LICENSE-APACHE
 LICENSE-MIT
 "
 TERMUX_PKG_MAINTAINER="@termux"
-TERMUX_PKG_VERSION="0.39.0"
+TERMUX_PKG_VERSION="0.40.3"
 TERMUX_PKG_SRCURL="https://github.com/n0-computer/dumbpipe/archive/refs/tags/v$TERMUX_PKG_VERSION.tar.gz"
-TERMUX_PKG_SHA256=89d01b0b6d25fc8baf06ab791fd0a2b35b24ac51d0bd01b64d36c35750aaf3e9
+TERMUX_PKG_SHA256=baa87aaff7613602e7b6f8367d65880a551883b94d042ef37fddbcc325ae5876
 TERMUX_PKG_DEPENDS="resolv-conf"
 TERMUX_PKG_AUTO_UPDATE=true
 TERMUX_PKG_BUILD_IN_SRC=true
@@ -21,27 +21,27 @@ termux_step_pre_configure() {
 	find ./vendor \
 		-mindepth 1 -maxdepth 1 -type d \
 		! -wholename ./vendor/rustls-platform-verifier \
-		! -wholename ./vendor/hickory-resolver \
-		! -wholename ./vendor/resolv-conf \
+		! -wholename ./vendor/n0-dns-resolver \
 		! -wholename ./vendor/netdev \
 		-exec rm -rf '{}' \;
 
-	find vendor/{rustls-platform-verifier,hickory-resolver} -type f -print0 | \
+	find vendor/rustls-platform-verifier -type f -print0 | \
 		xargs -0 sed -i \
 		-e 's|"android"|"disabling_this_because_it_is_for_building_an_apk"|g' \
 		-e "s|ANDROID|DISABLING_THIS_BECAUSE_IT_IS_FOR_BUILDING_AN_APK|g" \
 		-e 's|"linux"|"android"|g'
 
-	find . -type f -print0 | \
-		xargs -0 sed -i \
-		-e "s|/etc|$TERMUX_PREFIX/etc|g"
+	# Standalone CLI processes have no Android activity to supply a JNI context.
+	patch -p1 -d vendor/n0-dns-resolver < "$TERMUX_PKG_BUILDER_DIR/n0-dns-resolver.diff"
+	sed -i "s|/etc/|$TERMUX_PREFIX/etc/|g" \
+		vendor/n0-dns-resolver/src/system_config/{unix,hosts}.rs \
+		vendor/netdev/src/os/unix/dns.rs
 
 	cat >> Cargo.toml <<-EOF
 
 		[patch.crates-io]
 		rustls-platform-verifier = { path = "./vendor/rustls-platform-verifier" }
-		hickory-resolver = { path = "./vendor/hickory-resolver" }
-		resolv-conf = { path = "./vendor/resolv-conf" }
+		n0-dns-resolver = { path = "./vendor/n0-dns-resolver" }
 		netdev = { path = "./vendor/netdev" }
 	EOF
 }

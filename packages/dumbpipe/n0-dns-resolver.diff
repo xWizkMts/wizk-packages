@@ -1,0 +1,21 @@
+--- a/src/system_config.rs
++++ b/src/system_config.rs
+@@ -16,5 +16,5 @@
+ mod apple;
+ mod hosts;
+-#[cfg(all(unix, not(any(target_os = "android", target_vendor = "apple"))))]
++#[cfg(all(unix, not(target_vendor = "apple")))]
+ mod unix;
+ #[cfg(windows)]
+@@ -23,10 +23,8 @@
+ #[cfg(any(target_os = "android", doc))]
+ pub use android::install_android_jni_context;
+-#[cfg(target_os = "android")]
+-use android::read_system_dns;
+ #[cfg(target_vendor = "apple")]
+ use apple::read_system_dns;
+ pub(crate) use hosts::Hosts;
+-#[cfg(all(unix, not(any(target_os = "android", target_vendor = "apple"))))]
++#[cfg(all(unix, not(target_vendor = "apple")))]
+ use unix::read_system_dns;
+ #[cfg(windows)]
