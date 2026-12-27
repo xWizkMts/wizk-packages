@@ -2,9 +2,9 @@ TERMUX_PKG_HOMEPAGE=https://pnpm.io
 TERMUX_PKG_DESCRIPTION="Fast, disk space efficient package manager for JavaScript"
 TERMUX_PKG_LICENSE="MIT"
 TERMUX_PKG_MAINTAINER="Gouranga Das Samrat <gouranga.das.khulna@gmail.com>"
-TERMUX_PKG_VERSION="12.30.1"
+TERMUX_PKG_VERSION="12.31.0"
 TERMUX_PKG_SRCURL="https://github.com/pnpm/pnpm/archive/refs/tags/v${TERMUX_PKG_VERSION}.tar.gz"
-TERMUX_PKG_SHA256=fab45374787cee4a7e26c7e2ec4d4a8ea00d6256e671e5250b2cbb038da50e07
+TERMUX_PKG_SHA256=5b0163792888cbbb9540fce420214e2de4c2f0f7d0293718fa3ca2a356dd8de8
 TERMUX_PKG_DEPENDS="git, nodejs | nodejs-lts"
 TERMUX_PKG_UPDATE_TAG_TYPE="newest-tag"
 TERMUX_PKG_UPDATE_VERSION_REGEXP="^v?[0-9]+\.[0-9]+\.[0-9]+$"
@@ -12,16 +12,13 @@ TERMUX_PKG_BUILD_IN_SRC=true
 TERMUX_PKG_AUTO_UPDATE=true
 
 termux_step_pre_configure() {
+	# Install the workspace toolchain with the Android target before building.
+	if [[ -f rust-toolchain.toml ]]; then
+		TERMUX_RUST_VERSION=$(sed -n 's/^channel = "\([0-9.]*\)"$/\1/p' rust-toolchain.toml)
+		export TERMUX_RUST_VERSION
+		rm -f rust-toolchain.toml
+	fi
 	termux_setup_rust
-
-	# The workspace pins an exact toolchain via rust-toolchain.toml
-	# Termux's rust package is generally newer and
-	# perfectly capable of building this, but rustup would otherwise try
-	# to fetch/switch to that exact pinned version. Drop the pin so the
-	# toolchain rustup/termux_setup_rust already configured (with the
-	# Android target already added) is used instead.
-	rm -f rust-toolchain.toml rust-toolchain
-
 
 	if [[ -f .cargo/config.toml ]]; then
 		sed -i '/# >>> pnpm-managed cargo sources >>>/,/# <<< pnpm-managed cargo sources <<</d' .cargo/config.toml
