@@ -180,6 +180,10 @@ source "$TERMUX_SCRIPTDIR/scripts/build/setup/termux_setup_ninja.sh"
 # shellcheck source=scripts/build/setup/termux_setup_nodejs.sh
 source "$TERMUX_SCRIPTDIR/scripts/build/setup/termux_setup_nodejs.sh"
 
+# Utility function for setting up Electron-based applications.
+# shellcheck source=scripts/build/setup/termux_setup_electron.sh
+source "$TERMUX_SCRIPTDIR/scripts/build/setup/termux_setup_electron.sh"
+
 # Utility function to setup Bun JavaScript runtime/package manager
 # shellcheck source=scripts/build/setup/termux_setup_bun.sh
 source "$TERMUX_SCRIPTDIR/scripts/build/setup/termux_setup_bun.sh"
