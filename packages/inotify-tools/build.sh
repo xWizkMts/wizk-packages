@@ -2,9 +2,9 @@ TERMUX_PKG_HOMEPAGE=https://github.com/rvoicilas/inotify-tools/wiki
 TERMUX_PKG_DESCRIPTION="Programs providing a simple interface to inotify"
 TERMUX_PKG_LICENSE="GPL-2.0-or-later"
 TERMUX_PKG_MAINTAINER="@termux"
-TERMUX_PKG_VERSION="4.26.352"
+TERMUX_PKG_VERSION="4.26.354"
 TERMUX_PKG_SRCURL="https://github.com/rvoicilas/inotify-tools/archive/refs/tags/${TERMUX_PKG_VERSION}.tar.gz"
-TERMUX_PKG_SHA256=63226cb60187f07bb4ec94523f623f89c4edc96a1e683a7d4d29753c399eb362
+TERMUX_PKG_SHA256=70a13bd49bc6b726933f08fbb9b241722be1d5d661afcbd1b0298c51029219a4
 TERMUX_PKG_AUTO_UPDATE=true
 TERMUX_PKG_BUILD_IN_SRC=true
 
